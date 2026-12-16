@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import he from 'https://esm.sh/he@1.2.0'
 import { requireServiceRole } from '../_shared/auth.ts'
 import { corsHeaders } from '../_shared/cors.ts'
+import { sendPipelineAlert } from '../_shared/pipeline-alert.ts'
 
 const ARCHIVE_BASE_URL = 'https://www.postgresql.org'
 const ARCHIVE_LIST = `${ARCHIVE_BASE_URL}/list/pgsql-hackers`
@@ -153,6 +154,41 @@ serve(async (req) => {
       } catch (error) {
         console.error('Error processing thread:', error)
       }
+    }
+
+    // A week of pgsql-hackers always has threads: zero found means the
+    // archive markup changed under the parser, and zero stored out of many
+    // found means database writes are failing. Both previously reported
+    // success and starved the pipeline silently.
+    const failureReason =
+      threads.length === 0
+        ? `Scraper returned 0 threads for ${startDate.toISOString()} – ${endDate.toISOString()}; postgresql.org archive markup may have changed.`
+        : insertedCount + updatedCount === 0
+          ? `Scraper found ${threads.length} threads but none could be stored; database writes are failing.`
+          : null
+
+    if (failureReason) {
+      console.error(failureReason)
+      await sendPipelineAlert('fetch_mail_threads', failureReason)
+      if (weeklyDiscussion) {
+        await supabaseClient
+          .from('weekly_discussions')
+          .update({
+            processing_status: 'failed',
+            fetch_completed_at: new Date().toISOString()
+          })
+          .eq('id', weeklyDiscussion.id)
+      }
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: failureReason,
+          threads_found: threads.length,
+          threads_stored: insertedCount,
+          threads_updated: updatedCount
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
+      )
     }
 
     // Update weekly discussion with results

@@ -1,9 +1,13 @@
-const ADMIN_EMAIL = Deno.env.get('ADMIN_ALERT_EMAIL') || 'haritabh17@gmail.com'
+const ADMIN_EMAIL = Deno.env.get('ADMIN_ALERT_EMAIL') ?? ''
 
 export async function sendPipelineAlert(processType: string, errorMessage: string): Promise<void> {
   const resendApiKey = Deno.env.get('RESEND_API_KEY')
   if (!resendApiKey) {
     console.log('⚠️ RESEND_API_KEY not set, skipping pipeline alert')
+    return
+  }
+  if (!ADMIN_EMAIL) {
+    console.log('⚠️ ADMIN_ALERT_EMAIL not set, skipping pipeline alert')
     return
   }
 
