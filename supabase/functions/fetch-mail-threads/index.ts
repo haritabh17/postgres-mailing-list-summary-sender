@@ -7,9 +7,12 @@ import { corsHeaders } from '../_shared/cors.ts'
 const ARCHIVE_BASE_URL = 'https://www.postgresql.org'
 const ARCHIVE_LIST = `${ARCHIVE_BASE_URL}/list/pgsql-hackers`
 
+// Keyed by first three letters: postgresql.org renders day headers in AP
+// style ("Dec. 16, 2026", "Sept. 3, 2026", "March 2, 2026"), so both
+// abbreviated and full month names must resolve.
 const MONTH_NAMES: Record<string, number> = {
-  January: 0, February: 1, March: 2, April: 3, May: 4, June: 5,
-  July: 6, August: 7, September: 8, October: 9, November: 10, December: 11,
+  Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
+  Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11,
 }
 
 interface MailThread {
@@ -379,10 +382,10 @@ function parsePostgresqlOrgArchivePage(html: string, startDate: Date, endDate: D
 }
 
 function parseArchiveDayHeader(label: string): Date | null {
-  const match = label.match(/([A-Za-z]+)\s+(\d{1,2}),\s+(\d{4})/)
+  const match = label.match(/([A-Za-z]+)\.?\s+(\d{1,2}),\s+(\d{4})/)
   if (!match) return null
 
-  const month = MONTH_NAMES[match[1]]
+  const month = MONTH_NAMES[match[1].slice(0, 3)]
   if (month === undefined) return null
 
   return new Date(parseInt(match[3], 10), month, parseInt(match[2], 10))
