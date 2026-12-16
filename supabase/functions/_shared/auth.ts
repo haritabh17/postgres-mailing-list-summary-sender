@@ -1,10 +1,10 @@
-// Reject the request unless the Authorization header carries the service role
-// key. Use this on edge functions that should only be invoked from cron / other
-// edge functions / trusted backends.
+// Reject the request unless the Authorization header carries the shared cron
+// secret (CRON_SECRET_KEY, an sb_secret key). Use this on edge functions that
+// should only be invoked from cron / other edge functions / trusted backends.
 export function requireServiceRole(req: Request): Response | null {
   const auth = req.headers.get('Authorization') ?? ''
   const token = auth.replace(/^Bearer\s+/i, '').trim()
-  const expected = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  const expected = Deno.env.get('CRON_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 
   if (!token || !expected || token.length !== expected.length) {
     return unauthorized()

@@ -214,3 +214,30 @@ port = 54327
 vector_port = 54328
 # Configure one of the supported backends: `postgres`, `bigquery`.
 backend = "postgres"
+
+[functions.fetch-mail-threads]
+verify_jwt = false
+[functions.fetch-thread-content]
+verify_jwt = false
+[functions.generate-summary]
+verify_jwt = false
+[functions.send-summary-to-user]
+verify_jwt = false
+[functions.sync-commitfest-data]
+verify_jwt = false
+[functions.sync-commitfest-tags]
+verify_jwt = false
+[functions.subscribe]
+verify_jwt = false
+[functions.confirm-subscription]
+verify_jwt = false
+[functions.confirm-unsubscribe]
+verify_jwt = false
+[functions.request-unsubscribe]
+verify_jwt = false
+[functions.rss]
+verify_jwt = false
+[functions.sitemap]
+verify_jwt = false
+[functions.thread-redirect]
+verify_jwt = false
